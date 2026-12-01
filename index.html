@@ -1,0 +1,405 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>HSK 6 Quizlet — Thẻ ghi nhớ &amp; Trắc nghiệm gây nhiễu</title>
+  <meta name="description" content="Ứng dụng học từ vựng Giáo trình chuẩn HSK 6 phong cách Quizlet: Flashcard 3D bật/tắt Pinyin và Trắc nghiệm đáp án gây nhiễu thông minh." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Noto+Sans+SC:wght@500;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <!-- Top Navigation Bar (Quizlet Style) -->
+  <header class="top-nav">
+    <a href="#" class="brand-logo" id="brandHomeBtn" title="Về Thư viện bài học">
+      <span>QuizHSK</span>
+      <span class="brand-badge">HSK 6</span>
+    </a>
+
+    <nav class="nav-tabs" aria-label="Điều hướng chính">
+      <button type="button" class="nav-tab" id="navLibraryBtn">
+        📚 Thư viện 20 bài
+      </button>
+      <button type="button" class="nav-tab active" id="navCurrentSetBtn">
+        🗂️ Học phần đang mở
+      </button>
+    </nav>
+
+    <div class="nav-spacer"></div>
+
+    <div class="nav-controls">
+      <!-- Nút bật/tắt Pinyin xuyên suốt (yêu cầu số 3 của người dùng) -->
+      <button
+        type="button"
+        class="pinyin-toggle-btn is-on"
+        id="pinyinToggleBtn"
+        title="Bật / Tắt phiên âm Pinyin (Phím tắt: P)"
+      >
+        <span class="toggle-dot"></span>
+        <span id="pinyinToggleLabel">Pinyin: BẬT</span>
+      </button>
+
+      <button
+        type="button"
+        class="icon-btn"
+        id="shortcutsBtn"
+        title="Phím tắt bàn phím (?)"
+        aria-label="Phím tắt bàn phím"
+      >
+        ⌨️
+      </button>
+
+      <button
+        type="button"
+        class="icon-btn"
+        id="themeToggleBtn"
+        title="Đổi giao diện Sáng / Tối"
+        aria-label="Đổi giao diện Sáng / Tối"
+      >
+        🌙
+      </button>
+    </div>
+  </header>
+
+  <main class="main-container">
+    <!-- ================================================================
+         VIEW 1: THƯ VIỆN 20 BÀI HỌC (LIBRARY VIEW)
+         ================================================================ -->
+    <section id="libraryView" class="hidden">
+      <div class="hero-banner">
+        <div>
+          <h1>Giáo trình chuẩn HSK 6 — Từ mới (生词)</h1>
+          <p>
+            Trích xuất chuẩn xác từ khung <strong>Từ mới (生词)</strong> trong sách <em>HSK 6</em>
+            (gồm cả từ mở rộng <code>*</code>). Tích hợp Flashcard lật 3D và thuật toán tạo đáp án sai gây nhiễu theo từ loại, chữ Hán đồng âm/cận nghĩa.
+          </p>
+        </div>
+        <div class="hero-stats">
+          <div class="stat-pill">
+            <span class="num" id="statReadyLessons">4/20</span>
+            <span class="lbl">Bài đã nạp</span>
+          </div>
+          <div class="stat-pill">
+            <span class="num" id="statTotalWords">176</span>
+            <span class="lbl">Từ vựng</span>
+          </div>
+          <div class="stat-pill">
+            <span class="num" id="statKnownWords">0</span>
+            <span class="lbl">Đã thuộc</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Học phần tổng hợp nhanh -->
+      <div class="unit-section">
+        <div class="unit-header">
+          <h2>⚡ Học phần tổng hợp &amp; Ôn tập nhanh</h2>
+          <span>Gộp nhiều bài để tăng độ khó gây nhiễu khi làm trắc nghiệm</span>
+        </div>
+        <div class="special-sets-grid" id="specialSetsGrid"></div>
+      </div>
+
+      <!-- Danh sách toàn bộ 5 Chủ đề - 20 Bài -->
+      <div id="unitsContainer"></div>
+    </section>
+
+    <!-- ================================================================
+         VIEW 2: HỌC PHẦN CHI TIẾT (QUIZLET STUDY SET PAGE)
+         ================================================================ -->
+    <section id="studySetView">
+      <div class="set-header">
+        <div class="breadcrumb-bar">
+          <button type="button" class="breadcrumb-btn" id="backToLibraryBtn">
+            ← Xem tất cả 20 bài học
+          </button>
+
+          <select id="quickLessonSelect" class="lesson-quick-select" aria-label="Chọn nhanh học phần"></select>
+        </div>
+
+        <div class="set-title-row">
+          <div>
+            <h1 id="setMainTitle">Bài 1: 孩子给我们的启示</h1>
+            <p class="set-subtitle" id="setSubTitle">Điều con trẻ dạy chúng ta • 40 thuật ngữ</p>
+          </div>
+        </div>
+
+        <!-- Thanh chuyển 3 chế độ chuẩn Quizlet -->
+        <div class="study-modes-bar" role="tablist">
+          <button type="button" class="mode-tile active" data-mode="flashcards" id="modeFlashcardsBtn">
+            <div class="mode-icon">🗂️</div>
+            <div>
+              <span class="mode-tile-title">Thẻ ghi nhớ</span>
+              <span class="mode-tile-desc">Lật thẻ 3D • Ẩn/Hiện Pinyin</span>
+            </div>
+          </button>
+
+          <button type="button" class="mode-tile" data-mode="learn" id="modeLearnBtn">
+            <div class="mode-icon">🎯</div>
+            <div>
+              <span class="mode-tile-title">Học (Trắc nghiệm)</span>
+              <span class="mode-tile-desc">Chấm tức thì • Đáp án gây nhiễu</span>
+            </div>
+          </button>
+
+          <button type="button" class="mode-tile" data-mode="test" id="modeTestBtn">
+            <div class="mode-icon">📝</div>
+            <div>
+              <span class="mode-tile-title">Kiểm tra tổng hợp</span>
+              <span class="mode-tile-desc">Đề thi trắc nghiệm • Giải thích lỗi</span>
+            </div>
+          </button>
+        </div>
+      </div>
+
+      <!-- ==============================================================
+           MODE A: FLASHCARDS 3D
+           ============================================================== -->
+      <div id="flashcardsPanel" class="flashcard-stage-wrapper">
+        <div class="flashcard-top-toolbar">
+          <div class="tracking-pills">
+            <span class="track-pill learning" title="Số từ đánh dấu Đang học">
+              🟠 Đang học: <strong id="fcLearningCount">0</strong>
+            </span>
+            <span class="track-pill known" title="Số từ đánh dấu Đã thuộc">
+              🟢 Đã thuộc: <strong id="fcKnownCount">0</strong>
+            </span>
+          </div>
+
+          <div class="utility-btns-group">
+            <button type="button" class="tool-chip-btn" id="fcFilterUnlearnedBtn" title="Chỉ lọc những thẻ chưa thuộc">
+              🎯 Chỉ học từ chưa thuộc
+            </button>
+            <button type="button" class="tool-chip-btn" id="fcSwapFacesBtn" title="Đảo mặt trước / mặt sau">
+              ⇄ Đảo mặt thẻ
+            </button>
+          </div>
+        </div>
+
+        <!-- Vùng thẻ 3D -->
+        <div class="card-scene">
+          <div class="flashcard-3d" id="flashcard3D" tabindex="0" role="button" aria-label="Nhấn để lật thẻ">
+            <!-- Mặt trước -->
+            <div class="flashcard-face flashcard-front">
+              <div class="card-face-header">
+                <span class="face-label">
+                  <span id="frontFaceLabelText">Mặt trước • Tiếng Trung</span>
+                  <span id="frontExtraBadge" class="extra-word-chip hidden" title="Từ mở rộng đánh dấu * trong sách">* Từ mở rộng</span>
+                </span>
+                <div class="card-face-actions">
+                  <button type="button" class="card-action-btn" id="frontAudioBtn" title="Phát âm tiếng Trung (Phím A)">
+                    🔊
+                  </button>
+                  <button type="button" class="card-action-btn" id="frontStarBtn" title="Gắn sao từ khó (Phím S)">
+                    ☆
+                  </button>
+                </div>
+              </div>
+
+              <div class="card-face-body" id="frontFaceBody"></div>
+
+              <div class="card-face-footer">
+                Nhấp vào thẻ hoặc nhấn <span class="kbd-hint">Space</span> để lật mặt sau
+              </div>
+            </div>
+
+            <!-- Mặt sau -->
+            <div class="flashcard-face flashcard-back">
+              <div class="card-face-header">
+                <span class="face-label" id="backFaceLabelText">Mặt sau • Từ loại &amp; Nghĩa</span>
+                <div class="card-face-actions">
+                  <button type="button" class="card-action-btn" id="backAudioBtn" title="Phát âm tiếng Trung (Phím A)">
+                    🔊
+                  </button>
+                  <button type="button" class="card-action-btn" id="backStarBtn" title="Gắn sao từ khó (Phím S)">
+                    ☆
+                  </button>
+                </div>
+              </div>
+
+              <div class="card-face-body" id="backFaceBody"></div>
+
+              <div class="card-face-footer">
+                Nhấp vào thẻ hoặc nhấn <span class="kbd-hint">Space</span> để quay lại mặt trước
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="flashcard-progress-line">
+          <div class="flashcard-progress-fill" id="fcProgressBar" style="width: 0%"></div>
+        </div>
+
+        <!-- Thanh điều khiển dưới thẻ -->
+        <div class="flashcard-controls-bar">
+          <div class="utility-btns-group">
+            <button type="button" class="tool-chip-btn" id="fcShuffleBtn" title="Trộn ngẫu nhiên thứ tự thẻ">
+              🔀 Trộn thẻ
+            </button>
+            <button type="button" class="tool-chip-btn" id="fcResetOrderBtn" title="Đặt lại thứ tự gốc trong sách">
+              ↺ Mặc định
+            </button>
+          </div>
+
+          <div class="nav-arrows-group">
+            <button type="button" class="round-nav-btn" id="fcPrevBtn" title="Thẻ trước (←)">
+              ←
+            </button>
+            <span class="card-counter-text" id="fcCounterText">1 / 40</span>
+            <button type="button" class="round-nav-btn" id="fcNextBtn" title="Thẻ tiếp theo (→)">
+              →
+            </button>
+          </div>
+
+          <div class="utility-btns-group">
+            <button type="button" class="tool-chip-btn" id="fcMarkLearningBtn" title="Đánh dấu Đang học và sang thẻ tiếp (Phím 1)">
+              🟠 Đang học
+            </button>
+            <button type="button" class="tool-chip-btn" id="fcMarkKnownBtn" title="Đánh dấu Đã thuộc và sang thẻ tiếp (Phím 2)">
+              🟢 Đã thuộc
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- ==============================================================
+           MODE B: LEARN MODE (TRẮC NGHIỆM TỨC THÌ - GÂY NHIỄU)
+           ============================================================== -->
+      <div id="learnPanel" class="quiz-wrapper hidden">
+        <div class="quiz-config-bar">
+          <div class="quiz-config-group">
+            <label for="learnDirectionSelect">Chiều câu hỏi:</label>
+            <select id="learnDirectionSelect" class="quiz-select">
+              <option value="zh-to-vi">Chữ Hán → Chọn Từ loại &amp; Nghĩa (Mặc định)</option>
+              <option value="vi-to-zh">Từ loại &amp; Nghĩa → Chọn Chữ Hán</option>
+              <option value="mixed">Trộn ngẫu nhiên 2 chiều</option>
+            </select>
+          </div>
+
+          <div class="quiz-config-group">
+            <label for="learnPoolSelect">Nguồn đáp án gây nhiễu:</label>
+            <select id="learnPoolSelect" class="quiz-select">
+              <option value="all">Toàn bộ 922 từ Bài 1–20 (Gây nhiễu cao nhất)</option>
+              <option value="unit">Trong cùng Chủ đề (4 bài)</option>
+              <option value="current">Chỉ trong học phần đang chọn</option>
+            </select>
+            <button type="button" class="btn btn-secondary btn-sm" id="restartLearnBtn">
+              🔄 Làm lại từ đầu
+            </button>
+          </div>
+        </div>
+
+        <div id="learnStageContainer"></div>
+      </div>
+
+      <!-- ==============================================================
+           MODE C: TEST MODE (ĐỀ KIỂM TRA TỔNG HỢP)
+           ============================================================== -->
+      <div id="testPanel" class="quiz-wrapper hidden">
+        <div class="quiz-config-bar">
+          <div class="quiz-config-group">
+            <label for="testCountSelect">Số câu hỏi:</label>
+            <select id="testCountSelect" class="quiz-select">
+              <option value="10">10 câu</option>
+              <option value="20" selected>20 câu</option>
+              <option value="40">40 câu</option>
+              <option value="all">Tất cả từ trong bài</option>
+            </select>
+
+            <label for="testDirectionSelect">Dạng đề:</label>
+            <select id="testDirectionSelect" class="quiz-select">
+              <option value="mixed" selected>Kết hợp cả 2 chiều</option>
+              <option value="zh-to-vi">Chữ Hán → Nghĩa tiếng Việt</option>
+              <option value="vi-to-zh">Nghĩa tiếng Việt → Chữ Hán</option>
+            </select>
+          </div>
+
+          <button type="button" class="btn btn-primary btn-sm" id="generateNewTestBtn">
+            ⚡ Tạo đề mới
+          </button>
+        </div>
+
+        <div id="testResultSummary" class="hidden"></div>
+        <div id="testQuestionsContainer" class="test-questions-stack"></div>
+
+        <div id="testSubmitBar" class="test-submit-bar">
+          <div>
+            <strong id="testAnsweredProgress">Đã chọn 0 / 20 câu</strong>
+            <div style="font-size: 0.84rem; color: var(--text-secondary);">
+              Các đáp án sai được lọc theo cùng từ loại, độ dài chữ và nét nghĩa gần nhau.
+            </div>
+          </div>
+          <button type="button" class="btn btn-primary" id="submitTestBtn">
+            ✅ Nộp bài &amp; Chấm điểm
+          </button>
+        </div>
+      </div>
+
+      <!-- ==============================================================
+           DANH SÁCH THUẬT NGỮ TRONG HỌC PHẦN (TERMS IN THIS SET)
+           ============================================================== -->
+      <div id="termsSection" class="terms-section">
+        <div class="terms-header">
+          <h2 id="termsSectionTitle">Thuật ngữ trong học phần này (40)</h2>
+
+          <div class="terms-filter-bar">
+            <input
+              type="search"
+              id="termSearchInput"
+              class="search-input"
+              placeholder="Tìm chữ Hán, Pinyin hoặc nghĩa..."
+            />
+            <button type="button" class="tool-chip-btn" id="filterStarredTermsBtn">
+              ★ Chỉ hiện từ gắn sao
+            </button>
+          </div>
+        </div>
+
+        <div id="termsListContainer" class="terms-list"></div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Modal Phím tắt -->
+  <div id="shortcutsModal" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+    <div class="modal-box">
+      <h3>⌨️ Phím tắt học nhanh (chuẩn Quizlet)</h3>
+      <div class="shortcut-row">
+        <span>Lật mặt trước / mặt sau Flashcard</span>
+        <span class="kbd-hint">Space</span>
+      </div>
+      <div class="shortcut-row">
+        <span>Chuyển thẻ Trước / Tiếp theo</span>
+        <span><span class="kbd-hint">←</span> / <span class="kbd-hint">→</span></span>
+      </div>
+      <div class="shortcut-row">
+        <span>Bật / Tắt hiển thị Pinyin</span>
+        <span class="kbd-hint">P</span>
+      </div>
+      <div class="shortcut-row">
+        <span>Nghe phát âm tiếng Trung</span>
+        <span class="kbd-hint">A</span>
+      </div>
+      <div class="shortcut-row">
+        <span>Gắn sao / Bỏ sao từ khó</span>
+        <span class="kbd-hint">S</span>
+      </div>
+      <div class="shortcut-row">
+        <span>Đánh dấu Đang học / Đã thuộc</span>
+        <span><span class="kbd-hint">1</span> / <span class="kbd-hint">2</span></span>
+      </div>
+      <div class="shortcut-row">
+        <span>Chọn nhanh đáp án A, B, C, D khi Trắc nghiệm</span>
+        <span><span class="kbd-hint">1</span> <span class="kbd-hint">2</span> <span class="kbd-hint">3</span> <span class="kbd-hint">4</span></span>
+      </div>
+      <div style="margin-top: 18px; text-align: right;">
+        <button type="button" class="btn btn-primary btn-sm" id="closeShortcutsBtn">Đã hiểu</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="data/vocab.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
