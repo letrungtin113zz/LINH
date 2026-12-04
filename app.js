@@ -14,7 +14,9 @@
     SHOW_PINYIN: "hsk6_quizlet_show_pinyin",
     STARRED: "hsk6_quizlet_starred_ids",
     MASTERY: "hsk6_quizlet_mastery_map",
-    LAST_SET: "hsk6_quizlet_last_set"
+    LAST_SET: "hsk6_quizlet_last_set",
+    AUTO_AUDIO: "hsk6_quizlet_auto_audio",
+    AUTO_SPEED: "hsk6_quizlet_auto_speed"
   };
 
   // Các cụm từ vựng HSK 6 đặc biệt dễ gây nhầm lẫn (Confusable Semantic / Orthographic Clusters)
@@ -90,6 +92,9 @@
     fcSwapped: false,
     fcShuffled: false,
     fcOnlyUnlearned: false,
+    fcAutoAudio: loadBool(STORAGE_KEYS.AUTO_AUDIO, false),
+    fcAutoPlay: false,
+    fcAutoSpeed: Number(loadString(STORAGE_KEYS.AUTO_SPEED, "3500")) || 3500,
 
     // Learn (Quiz tức thì) state
     learnQueue: [],
@@ -144,6 +149,9 @@
     }
   }
 
+  let autoPlayTimer = null;
+  let lastAutoSpokenToken = "";
+
   function saveStorage() {
     try {
       localStorage.setItem(STORAGE_KEYS.THEME, state.theme);
@@ -151,6 +159,8 @@
       localStorage.setItem(STORAGE_KEYS.STARRED, JSON.stringify(Array.from(state.starredIds)));
       localStorage.setItem(STORAGE_KEYS.MASTERY, JSON.stringify(state.mastery));
       localStorage.setItem(STORAGE_KEYS.LAST_SET, state.currentSetKey);
+      localStorage.setItem(STORAGE_KEYS.AUTO_AUDIO, String(state.fcAutoAudio));
+      localStorage.setItem(STORAGE_KEYS.AUTO_SPEED, String(state.fcAutoSpeed));
     } catch (_) {
       // Ignore private browsing storage quota issues
     }
@@ -471,6 +481,10 @@
     const navSetBtn = document.getElementById("navCurrentSetBtn");
 
     if (viewName === "library") {
+      stopAutoPlay();
+      if ("speechSynthesis" in window) {
+        try { window.speechSynthesis.cancel(); } catch (_) {}
+      }
       libEl.classList.remove("hidden");
       setEl.classList.add("hidden");
       navLibBtn.classList.add("active");
@@ -483,6 +497,9 @@
       navSetBtn.classList.add("active");
       renderStudySetHeader();
       renderTermsSection();
+      if (state.studyMode === "flashcards") {
+        maybeAutoSpeakCurrentCard();
+      }
     }
     window.scrollTo({ top: 0, behavior: "smooth" });
   }
@@ -514,8 +531,16 @@
     document.getElementById("testPanel").classList.toggle("hidden", mode !== "test");
     document.getElementById("termsSection").classList.toggle("hidden", mode === "test");
 
+    if (mode !== "flashcards") {
+      stopAutoPlay();
+      if ("speechSynthesis" in window) {
+        try { window.speechSynthesis.cancel(); } catch (_) {}
+      }
+    }
+
     if (mode === "flashcards") {
       renderFlashcard();
+      maybeAutoSpeakCurrentCard();
     } else if (mode === "learn") {
       if (!state.learnCurrentQuestion && state.learnIndex === 0) {
         initLearnSession();
@@ -696,9 +721,147 @@
   }
 
   // =========================================================================
-  // CHẾ ĐỘ 1: FLASHCARD 3D CHUẨN QUIZLET
+  // CHẾ ĐỘ 1: FLASHCARD 3D CHUẨN QUIZLET + TỰ ĐỘNG LẬT & TỰ ĐỘNG PHÁT ÂM
   // =========================================================================
-  function rebuildFlashcardDeck() {
+  function isChineseFaceShowing() {
+    return (!state.fcSwapped && !state.fcFlipped) || (state.fcSwapped && state.fcFlipped);
+  }
+
+  function maybeAutoSpeakCurrentCard(force = false) {
+    if (!state.fcAutoAudio || state.view !== "set" || state.studyMode !== "flashcards" || !state.fcDeck.length) {
+      return;
+    }
+    if (!isChineseFaceShowing()) {
+      lastAutoSpokenToken = "";
+      return;
+    }
+    const word = state.fcDeck[state.fcIndex];
+    if (!word) return;
+    const token = `${word.id}:${state.fcIndex}:${state.fcFlipped}:${state.fcSwapped}`;
+    if (!force && lastAutoSpokenToken === token) return;
+    lastAutoSpokenToken = token;
+    speakChinese(word.hanzi);
+  }
+
+  function clearAutoPlayTimer() {
+    if (autoPlayTimer) {
+      clearTimeout(autoPlayTimer);
+      autoPlayTimer = null;
+    }
+  }
+
+  function hideAutoCompleteBanner() {
+    const banner = document.getElementById("fcAutoCompleteBanner");
+    if (banner) banner.classList.add("hidden");
+  }
+
+  function showAutoCompleteBanner() {
+    const banner = document.getElementById("fcAutoCompleteBanner");
+    if (banner) banner.classList.remove("hidden");
+  }
+
+  function syncAutoControlsUI() {
+    const audioBtn = document.getElementById("fcAutoAudioBtn");
+    if (audioBtn) {
+      audioBtn.classList.toggle("active", state.fcAutoAudio);
+      audioBtn.textContent = state.fcAutoAudio ? "🔊 Tự phát âm: BẬT" : "🔊 Tự phát âm";
+    }
+
+    const playBtn = document.getElementById("fcAutoPlayBtn");
+    if (playBtn) {
+      playBtn.classList.toggle("playing", state.fcAutoPlay);
+      playBtn.textContent = state.fcAutoPlay ? "⏸️ Đang tự lật" : "▶️ Tự động lật";
+    }
+
+    const speedSel = document.getElementById("fcAutoSpeedSelect");
+    if (speedSel) {
+      speedSel.value = String(state.fcAutoSpeed);
+    }
+  }
+
+  function stopAutoPlay(keepBanner = false) {
+    state.fcAutoPlay = false;
+    clearAutoPlayTimer();
+    if (!keepBanner) {
+      hideAutoCompleteBanner();
+    }
+    syncAutoControlsUI();
+  }
+
+  function scheduleNextAutoStep(extraWaitCount = 0) {
+    clearAutoPlayTimer();
+    if (!state.fcAutoPlay || state.view !== "set" || state.studyMode !== "flashcards" || !state.fcDeck.length) {
+      return;
+    }
+
+    const delay = extraWaitCount > 0 ? 500 : state.fcAutoSpeed;
+    autoPlayTimer = setTimeout(() => {
+      autoPlayTimer = null;
+      if (!state.fcAutoPlay || state.view !== "set" || state.studyMode !== "flashcards" || !state.fcDeck.length) {
+        return;
+      }
+
+      // Nếu đang bật tự phát âm và giọng đọc chưa dứt, chờ thêm tối đa ~1.5s để không cắt ngang chữ Hán
+      if (
+        state.fcAutoAudio &&
+        extraWaitCount < 3 &&
+        "speechSynthesis" in window &&
+        window.speechSynthesis.speaking
+      ) {
+        scheduleNextAutoStep(extraWaitCount + 1);
+        return;
+      }
+
+      if (!state.fcFlipped) {
+        state.fcFlipped = true;
+        renderFlashcard();
+        maybeAutoSpeakCurrentCard();
+        scheduleNextAutoStep(0);
+      } else if (state.fcIndex < state.fcDeck.length - 1) {
+        state.fcFlipped = false;
+        state.fcIndex += 1;
+        renderFlashcard();
+        maybeAutoSpeakCurrentCard();
+        scheduleNextAutoStep(0);
+      } else {
+        stopAutoPlay(true);
+        showAutoCompleteBanner();
+      }
+    }, delay);
+  }
+
+  function toggleAutoPlay() {
+    if (state.fcAutoPlay) {
+      stopAutoPlay(false);
+      return;
+    }
+    hideAutoCompleteBanner();
+    if (state.fcDeck.length > 0 && state.fcIndex === state.fcDeck.length - 1 && state.fcFlipped) {
+      state.fcIndex = 0;
+      state.fcFlipped = false;
+    }
+    state.fcAutoPlay = true;
+    renderFlashcard();
+    maybeAutoSpeakCurrentCard(true);
+    scheduleNextAutoStep(0);
+  }
+
+  function toggleAutoAudio() {
+    state.fcAutoAudio = !state.fcAutoAudio;
+    saveStorage();
+    syncAutoControlsUI();
+    if (state.fcAutoAudio) {
+      maybeAutoSpeakCurrentCard(true);
+    } else {
+      lastAutoSpokenToken = "";
+      if ("speechSynthesis" in window) {
+        try { window.speechSynthesis.cancel(); } catch (_) {}
+      }
+    }
+  }
+
+  function rebuildFlashcardDeck(skipAutoSpeak = false) {
+    hideAutoCompleteBanner();
     const baseWords = getActiveSetInfo().words;
     let filtered = state.fcOnlyUnlearned
       ? baseWords.filter((w) => state.mastery[w.id] !== "known")
@@ -716,7 +879,14 @@
     state.fcDeck = filtered;
     state.fcIndex = 0;
     state.fcFlipped = false;
+    lastAutoSpokenToken = "";
     renderFlashcard();
+    if (!skipAutoSpeak) {
+      maybeAutoSpeakCurrentCard();
+    }
+    if (state.fcAutoPlay) {
+      scheduleNextAutoStep(0);
+    }
   }
 
   function renderChineseSideHtml(word) {
@@ -747,6 +917,7 @@
     document.getElementById("fcFilterUnlearnedBtn").classList.toggle("active", state.fcOnlyUnlearned);
     document.getElementById("fcSwapFacesBtn").classList.toggle("active", state.fcSwapped);
     document.getElementById("fcShuffleBtn").classList.toggle("active", state.fcShuffled);
+    syncAutoControlsUI();
 
     if (state.fcDeck.length === 0) {
       rebuildFlashcardDeck();
@@ -816,6 +987,7 @@
 
   function markCurrentCardMastery(status) {
     if (!state.fcDeck.length) return;
+    hideAutoCompleteBanner();
     const word = state.fcDeck[state.fcIndex];
     state.mastery[word.id] = status;
     saveStorage();
@@ -825,6 +997,10 @@
       state.fcIndex += 1;
     }
     renderFlashcard();
+    maybeAutoSpeakCurrentCard();
+    if (state.fcAutoPlay) {
+      scheduleNextAutoStep(0);
+    }
     renderTermsSection();
   }
 
@@ -1325,8 +1501,43 @@
 
     // Flashcard interactions
     document.getElementById("flashcard3D").addEventListener("click", () => {
+      hideAutoCompleteBanner();
       state.fcFlipped = !state.fcFlipped;
       renderFlashcard();
+      maybeAutoSpeakCurrentCard();
+      if (state.fcAutoPlay) {
+        scheduleNextAutoStep(0);
+      }
+    });
+
+    document.getElementById("fcAutoAudioBtn").addEventListener("click", () => {
+      toggleAutoAudio();
+    });
+
+    document.getElementById("fcAutoPlayBtn").addEventListener("click", () => {
+      toggleAutoPlay();
+    });
+
+    document.getElementById("fcAutoSpeedSelect").addEventListener("change", (e) => {
+      state.fcAutoSpeed = Number(e.target.value) || 3500;
+      saveStorage();
+      if (state.fcAutoPlay) {
+        scheduleNextAutoStep(0);
+      }
+    });
+
+    document.getElementById("fcReplayAutoBtn").addEventListener("click", () => {
+      hideAutoCompleteBanner();
+      state.fcIndex = 0;
+      state.fcFlipped = false;
+      state.fcAutoPlay = true;
+      renderFlashcard();
+      maybeAutoSpeakCurrentCard(true);
+      scheduleNextAutoStep(0);
+    });
+
+    document.getElementById("fcDismissAutoBannerBtn").addEventListener("click", () => {
+      hideAutoCompleteBanner();
     });
 
     ["frontAudioBtn", "backAudioBtn"].forEach((id) => {
@@ -1345,17 +1556,27 @@
 
     document.getElementById("fcPrevBtn").addEventListener("click", () => {
       if (state.fcIndex > 0) {
+        hideAutoCompleteBanner();
         state.fcFlipped = false;
         state.fcIndex -= 1;
         renderFlashcard();
+        maybeAutoSpeakCurrentCard();
+        if (state.fcAutoPlay) {
+          scheduleNextAutoStep(0);
+        }
       }
     });
 
     document.getElementById("fcNextBtn").addEventListener("click", () => {
       if (state.fcIndex < state.fcDeck.length - 1) {
+        hideAutoCompleteBanner();
         state.fcFlipped = false;
         state.fcIndex += 1;
         renderFlashcard();
+        maybeAutoSpeakCurrentCard();
+        if (state.fcAutoPlay) {
+          scheduleNextAutoStep(0);
+        }
       }
     });
 
@@ -1371,9 +1592,15 @@
     });
 
     document.getElementById("fcSwapFacesBtn").addEventListener("click", () => {
+      hideAutoCompleteBanner();
       state.fcSwapped = !state.fcSwapped;
       state.fcFlipped = false;
+      lastAutoSpokenToken = "";
       renderFlashcard();
+      maybeAutoSpeakCurrentCard();
+      if (state.fcAutoPlay) {
+        scheduleNextAutoStep(0);
+      }
     });
 
     document.getElementById("fcFilterUnlearnedBtn").addEventListener("click", () => {
@@ -1441,25 +1668,46 @@
       if (state.studyMode === "flashcards") {
         if (e.code === "Space") {
           e.preventDefault();
+          hideAutoCompleteBanner();
           state.fcFlipped = !state.fcFlipped;
           renderFlashcard();
+          maybeAutoSpeakCurrentCard();
+          if (state.fcAutoPlay) {
+            scheduleNextAutoStep(0);
+          }
         } else if (e.key === "ArrowRight") {
           e.preventDefault();
           if (state.fcIndex < state.fcDeck.length - 1) {
+            hideAutoCompleteBanner();
             state.fcFlipped = false;
             state.fcIndex += 1;
             renderFlashcard();
+            maybeAutoSpeakCurrentCard();
+            if (state.fcAutoPlay) {
+              scheduleNextAutoStep(0);
+            }
           }
         } else if (e.key === "ArrowLeft") {
           e.preventDefault();
           if (state.fcIndex > 0) {
+            hideAutoCompleteBanner();
             state.fcFlipped = false;
             state.fcIndex -= 1;
             renderFlashcard();
+            maybeAutoSpeakCurrentCard();
+            if (state.fcAutoPlay) {
+              scheduleNextAutoStep(0);
+            }
           }
         } else if (e.key.toLowerCase() === "a") {
           const w = state.fcDeck[state.fcIndex];
           if (w) speakChinese(w.hanzi);
+        } else if (e.key.toLowerCase() === "v") {
+          e.preventDefault();
+          toggleAutoAudio();
+        } else if (e.key.toLowerCase() === "g") {
+          e.preventDefault();
+          toggleAutoPlay();
         } else if (e.key.toLowerCase() === "s") {
           const w = state.fcDeck[state.fcIndex];
           if (w) toggleStarWord(w.id);
@@ -1485,7 +1733,7 @@
   function init() {
     applyThemeAndPinyinUI();
     bindEvents();
-    rebuildFlashcardDeck();
+    rebuildFlashcardDeck(true);
     initLearnSession();
     initTestSession();
     renderStudySetHeader();

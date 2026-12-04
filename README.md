@@ -1,12 +1,12 @@
 # QuizHSK — Từ vựng Giáo trình chuẩn HSK 6 (Phong cách Quizlet)
 
-Ứng dụng web tĩnh (HTML/CSS/JS thuần, không cần cài đặt thư viện hay build) giúp học từ mới **生词** trong *Giáo trình chuẩn HSK 6*:
+Ứng dụng web tĩnh (HTML/CSS/JS thuần, không cần cài đặt thư viện hay build) giúp học **922 từ mới 生词 của cả 20 bài** trong *Giáo trình chuẩn HSK 6 – Tập 1* (có thể học theo từng bài, theo Chủ đề hoặc gộp toàn bộ):
 
 - **Flashcard 3D chuẩn Quizlet**:
   - **Mặt trước**: Chữ Hán + Pinyin (không hiển thị số thứ tự, kèm nút **Bật/Tắt Pinyin** hoặc phím `P`).
   - **Mặt sau**: Từ loại + Nghĩa tiếng Việt.
   - Bao gồm cả các từ mở rộng đánh dấu `*` trong khung `生词`.
-  - Hỗ trợ phát âm tiếng Trung (`zh-CN`), gắn sao từ khó (`★`), trộn thẻ, đảo mặt thẻ và phân loại *Đang học / Đã thuộc*.
+  - Hỗ trợ **Tự động phát âm (`🔊 Tự phát âm` / phím `V`)** tiếng Trung (`zh-CN`), **Tự động lật (`▶️ Tự động lật` / phím `G`)** với 3 mức tốc độ (`2s`, `3.5s`, `5s`), gắn sao từ khó (`★`), trộn thẻ, đảo mặt thẻ và phân loại *Đang học / Đã thuộc*.
 - **Trắc nghiệm gây nhiễu thông minh (`Học` & `Kiểm tra tổng hợp`)**:
   - Đáp án sai được thuật toán lọc theo **cùng từ loại (`đgt.`, `tt.`, `dt.`, thành ngữ 4 chữ...)**, **cùng số lượng chữ Hán**, **chung chữ Hán / đồng âm Pinyin** và **nhóm từ cận nghĩa dễ nhầm** kèm giải thích chi tiết khi chọn sai.
 

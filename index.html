@@ -168,11 +168,38 @@
           </div>
 
           <div class="utility-btns-group">
+            <button type="button" class="tool-chip-btn" id="fcAutoAudioBtn" title="Tự động phát âm tiếng Trung mỗi khi sang mặt chữ Hán (Phím V)">
+              🔊 Tự phát âm
+            </button>
+            <button type="button" class="tool-chip-btn" id="fcAutoPlayBtn" title="Tự động lật mặt sau và chuyển sang thẻ tiếp theo (Phím G)">
+              ▶️ Tự động lật
+            </button>
+            <select id="fcAutoSpeedSelect" class="speed-chip-select" aria-label="Tốc độ tự động lật" title="Thời gian chờ mỗi mặt thẻ khi Tự động lật">
+              <option value="2000">Nhanh (2s)</option>
+              <option value="3500" selected>Vừa (3.5s)</option>
+              <option value="5000">Chậm (5s)</option>
+            </select>
             <button type="button" class="tool-chip-btn" id="fcFilterUnlearnedBtn" title="Chỉ lọc những thẻ chưa thuộc">
               🎯 Chỉ học từ chưa thuộc
             </button>
             <button type="button" class="tool-chip-btn" id="fcSwapFacesBtn" title="Đảo mặt trước / mặt sau">
               ⇄ Đảo mặt thẻ
+            </button>
+          </div>
+        </div>
+
+        <!-- Thông báo hoàn thành lượt Tự động lật -->
+        <div id="fcAutoCompleteBanner" class="auto-complete-banner hidden">
+          <div>
+            <strong>🎉 Đã tự động lật hết bộ thẻ này!</strong>
+            <span>Bạn có muốn chạy lại từ thẻ đầu tiên không?</span>
+          </div>
+          <div class="utility-btns-group">
+            <button type="button" class="btn btn-primary btn-sm" id="fcReplayAutoBtn">
+              🔁 Phát lại vòng mới
+            </button>
+            <button type="button" class="btn btn-secondary btn-sm" id="fcDismissAutoBannerBtn">
+              Đóng
             </button>
           </div>
         </div>
@@ -378,8 +405,12 @@
         <span class="kbd-hint">P</span>
       </div>
       <div class="shortcut-row">
-        <span>Nghe phát âm tiếng Trung</span>
-        <span class="kbd-hint">A</span>
+        <span>Nghe phát âm tiếng Trung / Bật-tắt Tự phát âm</span>
+        <span><span class="kbd-hint">A</span> / <span class="kbd-hint">V</span></span>
+      </div>
+      <div class="shortcut-row">
+        <span>Bật / Tắt Tự động lật &amp; chuyển thẻ</span>
+        <span class="kbd-hint">G</span>
       </div>
       <div class="shortcut-row">
         <span>Gắn sao / Bỏ sao từ khó</span>
